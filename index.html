@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samir ❤️ Paridhi</title>
+    <style>
+        :root {
+            --bg-color: #120626;
+            --primary-pink: #ff4b72;
+            --soft-pink: #ff8fa3;
+            --gold: #ffd700;
+            --purple-glow: #3a1c6a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #080214;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            max-width: 430px;
+            max-height: 860px;
+            background: linear-gradient(180deg, var(--bg-color) 0%, #250d43 100%);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+            border: 1px solid rgba(255, 143, 163, 0.1);
+        }
+
+        @media (min-width: 450px) {
+            #game-container {
+                border-radius: 20px;
+                height: 90vh;
+                width: 430px;
+            }
+        }
+
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 20px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        h1, h2 {
+            color: var(--soft-pink);
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px rgba(255, 75, 114, 0.6);
+            font-size: 1.6rem;
+        }
+
+        p {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            color: #e0d5f0;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--primary-pink), var(--soft-pink));
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 6px 20px rgba(255, 75, 114, 0.4);
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(255, 75, 114, 0.4);
+        }
+
+        .toast {
+            position: absolute;
+            bottom: 50px;
+            background: linear-gradient(135deg, rgba(255, 75, 114, 0.95), rgba(255, 143, 163, 0.95));
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            animation: popUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), fadeOut 1.5s forwards 1.2s;
+            z-index: 100;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .level-msg {
+            background: rgba(18, 6, 38, 0.95);
+            border: 2px solid var(--soft-pink);
+            padding: 25px 20px;
+            border-radius: 20px;
+            margin-top: 15px;
+            animation: scaleUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            z-index: 20;
+            width: 90%;
+        }
+
+        /* Level 1 */
+        .moving-obj {
+            position: absolute;
+            font-size: 2rem;
+            cursor: pointer;
+            z-index: 5;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.3));
+        }
+
+        /* Level 2 */
+        .road {
+            width: 16px;
+            height: 60%;
+            background: linear-gradient(90deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.25) 50%, rgba(255,255,255,0.1) 100%);
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(255,255,255,0.1);
+            margin: 20px 0;
+        }
+        .checkpoint {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 44px;
+            background: #2a164d;
+            border: 3px solid rgba(255,255,255,0.4);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            transition: all 0.3s ease;
+        }
+        .checkpoint.visited {
+            background: linear-gradient(135deg, var(--primary-pink), var(--soft-pink));
+            border-color: var(--gold);
+            box-shadow: 0 0 15px var(--primary-pink);
+            transform: translateX(-50%) scale(1.1);
+        }
+        #char-avatar {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2.2rem;
+            transition: bottom 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            filter: drop-shadow(0 4px 5px rgba(0,0,0,0.4));
+        }
+
+        /* Level 3 */
+        #game-canvas {
+            width: 100%;
+            height: 65%;
+            position: relative;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        #basket {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            width: 75px;
+            height: 45px;
+            background: linear-gradient(180deg, #a06d3b 0%, #6e451d 100%);
+            border-radius: 5px 5px 20px 20px;
+            border-top: 4px solid #c48b53;
+            transform: translateX(-50%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.6rem;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            touch-action: none;
+        }
+        .falling-heart {
+            position: absolute;
+            font-size: 1.8rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        /* Level 4 */
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 120px);
+            grid-gap: 15px;
+            margin-bottom: 25px;
+        }
+        .puzzle-piece {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #321657 0%, #1c0933 100%);
+            border: 2px dashed var(--soft-pink);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .puzzle-piece.placed {
+            background: linear-gradient(135deg, var(--primary-pink), #e63259);
+            border: 2px solid var(--gold);
+            box-shadow: 0 0 15px rgba(255, 75, 114, 0.5);
+            transform: scale(1.05);
+        }
+
+        /* Level 5 */
+        .castle-gate {
+            font-size: 5.5rem;
+            margin-bottom: 25px;
+            transition: all 1s ease;
+            filter: drop-shadow(0 0 20px rgba(143, 80, 255, 0.3));
+        }
+        .q-box {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 25px 20px;
+            border-radius: 18px;
+            width: 100%;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        /* Grand Ending */
+        .starfield {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .typer-text {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            margin-bottom: 35px;
+            white-space: pre-line;
+            z-index: 2;
+            padding: 0 10px;
+            text-align: left;
+        }
+
+        /* UI Panel */
+        .stats {
+            position: absolute;
+            top: 15px;
+            width: 90%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1rem;
+            z-index: 100;
+            background: rgba(18, 6, 38, 0.6);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        @keyframes popUp {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            100% { opacity: 0; }
+        }
+        @keyframes scaleUp {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="stats" id="ui-stats" style="display: none;">
+        <span id="stat-left">Level</span>
+        <span id="stat-timer" style="color: var(--soft-pink);">⏱️ 60s</span>
+    </div>
+
+    <div class="screen active" id="scr-opening">
+        <div style="font-size: 3.5rem; margin-bottom: 25px; animation: popUp 0.8s ease;">🌸✨</div>
+        <p id="opening-text" style="font-size: 1.25rem; font-weight: 500; min-height: 80px;"></p>
+        <button class="btn" onclick="startLevel1()">Start Journey</button>
+        <div style="position: absolute; bottom: 25px; font-size: 0.85rem; opacity: 0.5; letter-spacing: 1px;">
+            Made with ❤️ by Samir for Paridhi
+        </div>
+    </div>
+
+    <div class="screen" id="scr-l1">
+        <h2>🌷 Level 1: Find The Hearts</h2>
+        <p>Screen par float hote objects me se 10 chhupe hue hearts ❤️ dhundho!</p>
+        <div id="l1-area" style="position: relative; width: 100%; height: 55%; margin-bottom: 10px;"></div>
+        <div class="level-msg" id="l1-msg"></div>
+    </div>
+
+    <div class="screen" id="scr-l2">
+        <h2>🌙 Level 2: Memory Road</h2>
+        <p>Neeche se shuru karke har ek checkpoint 📸 par click karke aage badho</p>
+        <div class="road">
+            <div class="checkpoint" style="bottom: 15%;" onclick="visitCP(1, this)">📸</div>
+            <div class="checkpoint" style="bottom: 40%;" onclick="visitCP(2, this)">📸</div>
+            <div class="checkpoint" style="bottom: 65%;" onclick="visitCP(3, this)">📸</div>
+            <div class="checkpoint" style="bottom: 90%;" onclick="visitCP(4, this)">📸</div>
+            <div id="char-avatar">🙋‍♂️</div>
+        </div>
+        <div class="level-msg" id="l2-msg"></div>
+    </div>
+
+    <div class="screen" id="scr-l3">
+        <h2>⭐ Level 3: Save The Hearts</h2>
+        <p>Basket ko left ya right drag/touch karke gierte hue 20 hearts collect karo!</p>
+        <div id="game-canvas">
+            <div id="basket">🧺</div>
+        </div>
+        <div class="level-msg" id="l3-msg"></div>
+    </div>
+
+    <div class="screen" id="scr-l4">
+        <h2>🎁 Level 4: Puzzle Of Feelings</h2>
+        <p>In 4 pieces ko correct serial order (1 se 4) me touch karke bond poora karo!</p>
+        <div class="puzzle-grid">
+            <div class="puzzle-piece" onclick="clickPuzzle(1, this)">🧩</div>
+            <div class="puzzle-piece" onclick="clickPuzzle(2, this)">🧩</div>
+            <div class="puzzle-piece" onclick="clickPuzzle(3, this)">🧩</div>
+            <div class="puzzle-piece" onclick="clickPuzzle(4, this)">🧩</div>
+        </div>
+        <div class="level-msg" id="l4-msg"></div>
+    </div>
+
+    <div class="screen" id="scr-l5">
+        <h2>👑 Final Level: Castle Of Forever</h2>
+        <div class="castle-gate" id="gate-icon">🏰🔒</div>
+        <div class="q-box">
+            <p id="castle-q" style="margin-bottom:20px; font-weight:bold; font-size:1.15rem; color: #fff;"></p>
+            <button class="btn" id="castle-opt" onclick="answerCastle()"></button>
+        </div>
+    </div>
+
+    <div class="screen" id="scr-ending" style="background: #04010a;">
+        <div class="starfield" id="end-stars"></div>
+        <div class="typer-text" id="end-text"></div>
+        <button class="btn" id="end-btn" style="display:none; z-index:10; margin-top: 20px;" onclick="showFinalMessage()">🌹 Read One Last Message</button>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('game-container');
+    const uiStats = document.getElementById('ui-stats');
+    const statLeft = document.getElementById('stat-left');
+    const statTimer = document.getElementById('stat-timer');
+    
+    let timerInterval;
+    let timeLeft = 60;
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startTimer(onTimeUp) {
+        clearInterval(timerInterval);
+        timeLeft = 60;
+        statTimer.innerText = `⏱️ ${timeLeft}s`;
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            statTimer.innerText = `⏱️ ${timeLeft}s`;
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                onTimeUp();
+            }
+        }, 1000);
+    }
+
+    function showToast(text) {
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.innerText = text;
+        container.appendChild(t);
+        setTimeout(() => t.remove(), 2400);
+    }
+
+    // --- Opening Screen (Typewriter) ---
+    const optText = "Yeh game sirf ek game nahi... meri feelings ka chhota sa safar hai ❤️";
+    let optIdx = 0;
+    function typeOpening() {
+        if(optIdx < optText.length) {
+            document.getElementById('opening-text').innerHTML += optText.charAt(optIdx);
+            optIdx++;
+            setTimeout(typeOpening, 60);
+        }
+    }
+    window.onload = typeOpening;
+
+    // --- LEVEL 1 Logic ---
+    let l1Collected = 0;
+    const l1Lines = [
+        "Your smile 😊", "Your eyes ✨", "Your kindness 🌷", "Your support 💕",
+        "Your voice 🎵", "Your care 🤗", "Your laugh 😂", "Your warmth 🔥",
+        "Your pure soul 🤍", "Your presence 🌸"
+    ];
+
+    function startLevel1() {
+        uiStats.style.display = 'flex';
+        statLeft.innerText = "❤️ Hearts: 0/10";
+        showScreen('scr-l1');
+        const area = document.getElementById('l1-area');
+        area.innerHTML = '';
+        l1Collected = 0;
+
+        for(let i=0; i<10; i++) { createMovingElem(area, '❤️', true); }
+        const fakes = ['☁️','⭐','🌸','☁️','✨','🌟','🎈'];
+        fakes.forEach(f => createMovingElem(area, f, false));
+
+        startTimer(() => {
+            showToast("Opps, Time out! Sab dobara reset ho gaya 💕");
+            startLevel1();
+        });
+    }
+
+    function createMovingElem(parent, char, isHeart) {
+        const el = document.createElement('div');
+        el.className = 'moving-obj';
+        el.innerText = char;
+        el.style.left = Math.random() * 85 + '%';
+        el.style.top = Math.random() * 85 + '%';
+        parent.appendChild(el);
+
+        let dx = (Math.random() - 0.5) * 2.5;
+        let dy = (Math.random() - 0.5) * 2.5;
+        
+        let moveInt = setInterval(() => {
+            let x = parseFloat(el.style.left);
+            let y = parseFloat(el.style.top);
+            if(x < 0 || x > 88) dx *= -1;
+            if(y < 0 || y > 88) dy *= -1;
+            el.style.left = (x + dx) + '%';
+            el.style.top = (y + dy) + '%';
+        }, 30);
+
+        if(isHeart) {
+            el.onclick = () => {
+                showToast(l1Lines[l1Collected]);
+                l1Collected++;
+                statLeft.innerText = `❤️ Hearts: ${l1Collected}/10`;
+                clearInterval(moveInt);
+                el.remove();
+                if(l1Collected === 10) {
+                    clearInterval(timerInterval);
+                    const msg = document.getElementById('l1-msg');
+                    msg.innerHTML = `<p style="font-size:1rem; margin-bottom:12px;"><strong>"Tumhari har ek baat Samir ki favourite hai, Paridhi ❤️"</strong></p><button class='btn' onclick='startLevel2()'>Next Level</button>`;
+                    msg.style.display = 'block';
+                }
+            };
+        } else {
+            el.onclick = () => { showToast("Yeh heart nahi hai! 👀 Keep searching!"); };
+        }
+    }
+
+    // --- LEVEL 2 Logic ---
+    let currentCP = 0;
+    const cpMsgs = [
+        "",
+        "📸 First Talk: 'Woh pehli baar baat karna... jahan se sab shuru hua.'",
+        "📸 First Laugh: 'Jab hum dono saath me pehli baar khul kar hanse the.'",
+        "📸 Favourite Moment: 'Har woh lamha jo maine tumhare saath bitaya hai.'",
+        "📸 Late Night Chats: 'Neend ko bhool kar, ghanton tumse baatein karna.'"
+    ];
+
+    function startLevel2() {
+        currentCP = 0;
+        statLeft.innerText = "🛣️ Memories: 0/4";
+        document.getElementById('l2-msg').style.display = 'none';
+        document.getElementById('char-avatar').style.bottom = '0%';
+        document.querySelectorAll('.checkpoint').forEach(c => c.classList.remove('visited'));
+        showScreen('scr-l2');
+
+        startTimer(() => {
+            showToast("Yaadon ke safar ko poora kijiye! 🌸");
+            startLevel2();
+        });
+    }
+
+    function visitCP(num, elem) {
+        if(num === currentCP + 1) {
+            currentCP = num;
+            elem.classList.add('visited');
+            showToast(cpMsgs[num]);
+            
+            const bottoms = ['0%', '15%', '40%', '65%', '90%'];
+            document.getElementById('char-avatar').style.bottom = bottoms[num];
+            statLeft.innerText = `🛣️ Memories: ${currentCP}/4`;
+
+            if(currentCP === 4) {
+                clearInterval(timerInterval);
+                setTimeout(() => {
+                    const msg = document.getElementById('l2-msg');
+                    msg.innerHTML = `<p style="font-size:1rem; margin-bottom:12px;"><strong>"Har memory mere liye ek treasure hai, Paridhi 💖"</strong></p><button class='btn' onclick='startLevel3()'>Next Level</button>`;
+                    msg.style.display = 'block';
+                }, 800);
+            }
+        } else if (num > currentCP + 1) {
+            showToast("Safar me aage badhne ke liye pichla checkpoint click karein! ✨");
+        }
+    }
+
+    // --- LEVEL 3 Logic ---
+    let l3Score = 0;
+    let l3Active = false;
+    let spawnInterval;
+
+    function startLevel3() {
+        l3Score = 0;
+        l3Active = true;
+        statLeft.innerText = "🧺 Catch: 0/20";
+        document.getElementById('l3-msg').style.display = 'none';
+        showScreen('scr-l3');
+
+        const canvas = document.getElementById('game-canvas');
+        const basket = document.getElementById('basket');
+        basket.style.left = '50%';
+        
+        function moveBasket(e) {
+            if(!l3Active) return;
+            let rect = canvas.getBoundingClientRect();
+            let pageX = e.touches ? e.touches[0].clientX : e.clientX;
+            let relX = pageX - rect.left;
+            if(relX >= 38 && relX <= rect.width - 38) {
+                basket.style.left = relX + 'px';
+            }
+        }
+        canvas.onmousemove = moveBasket;
+        canvas.ontouchmove = moveBasket;
+
+        clearInterval(spawnInterval);
+        spawnInterval = setInterval(() => {
+            if(!l3Active) return;
+            const h 
